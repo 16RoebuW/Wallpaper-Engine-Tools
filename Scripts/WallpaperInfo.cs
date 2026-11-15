@@ -5,6 +5,19 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
 
+/// <summary>
+/// Wallpaper type as found in project.json files.
+/// </summary>
+public enum WallpaperType
+{
+    Unknown,
+    Scene,
+    Video,
+    Web,
+    Application, // Historic type (can no longer be downloaded from the workshop)
+    Preset,
+}
+
 public partial class WallpaperInfo
 {
     public Dictionary WEData { get; }
@@ -16,6 +29,7 @@ public partial class WallpaperInfo
     public ulong DateModified { get; set; }
     public HashSet<Tag> Tags { get {  return GetTags(); } }
     private HashSet<string> stringTags { get; } = [];
+    public WallpaperType WallpaperType { get; }
 
     public static WallpaperInfo From(string json, string fullPath)
     {
@@ -43,11 +57,27 @@ public partial class WallpaperInfo
 
         if (dict.ContainsKey("category") && dict["category"].AsString() != "Wallpaper")
         {
-            GD.PrintErr("Not a wallpaper"); // There is actually no problem with these, we just can't exclude them from playlists until I add special tag support
+            GD.PrintErr("Not a wallpaper"); // There is actually no problem with loading these, we just can't exclude them from playlists until I add special tag support
             return null;
         }
 
-        return new WallpaperInfo(dict, fullPath.Split("/").Last(), title, fullPath, preview);
+        WallpaperType type = GetWallpaperType(dict);
+        switch (type)
+        {
+            case WallpaperType.Unknown:
+                GD.PrintErr("Unknown wallpaper type");
+                return null;
+            case WallpaperType.Application:
+                GD.PrintErr("Unsupported wallpaper type (Application)");
+                return null;
+            case WallpaperType.Web:
+                GD.PrintErr("Unsupported wallpaper type (Web)"); // TODO
+                return null;
+            default:
+                break;
+        }
+
+        return new WallpaperInfo(dict, fullPath.Split("/").Last(), title, fullPath, preview, type);
     }
 
     public void LoadCustomData(Dictionary data)
@@ -97,13 +127,34 @@ public partial class WallpaperInfo
         }
     }
 
-    private WallpaperInfo(Dictionary data, string id, string title, string fullPath, string previewPath)
+    private static WallpaperType GetWallpaperType(Dictionary json)
+    {
+        if (json.ContainsKey("preset"))
+        {
+            return WallpaperType.Preset;
+        }
+        if (!json.ContainsKey("type"))
+        {
+            return WallpaperType.Unknown; 
+        }
+        return json["type"].AsString().ToLowerInvariant() switch
+        {
+            "scene" => WallpaperType.Scene,
+            "video" => WallpaperType.Video,
+            "web" => WallpaperType.Web,
+            "application" => WallpaperType.Application,
+            _ => WallpaperType.Unknown,
+        };
+    }
+    
+    private WallpaperInfo(Dictionary data, string id, string title, string fullPath, string previewPath, WallpaperType type)
     {
         WEData = data;
         Identifier = id;
         Title = title;
         FullPath = fullPath;
         PreviewPath = previewPath;
+        WallpaperType = type;
 
         LoadTags(WEData);
     }

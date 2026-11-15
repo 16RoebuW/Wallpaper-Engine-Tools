@@ -138,15 +138,26 @@ public partial class PlaylistCreator : Control
         foreach (var wallpaper in wallpapers)
         {
             string playlistFile;
-            string originalFileName = wallpaper.WEData["file"].ToString();
-            // Edge case for workshop scene wallpapers
-            if (wallpaper.WEData["type"].ToString().Equals("scene", StringComparison.InvariantCultureIgnoreCase) && !FileAccess.FileExists(wallpaper.FullPath + "/" + originalFileName))
-            {
-                playlistFile = originalFileName[..originalFileName.LastIndexOf('.')] + ".pkg";
-            } 
-            else
-            {
-                playlistFile = originalFileName;
+            switch (wallpaper.WallpaperType) {
+                case WallpaperType.Scene:
+                    string originalFileName = wallpaper.WEData["file"].ToString();
+                    if (!FileAccess.FileExists(wallpaper.FullPath + "/" + originalFileName))
+                    {
+                        playlistFile = originalFileName[..originalFileName.LastIndexOf('.')] + ".pkg";
+                    }
+                    else
+                    {
+                        playlistFile = originalFileName;
+                    }
+                    break;
+                case WallpaperType.Video:
+                    playlistFile = wallpaper.WEData["file"].ToString();
+                    break;
+                case WallpaperType.Preset:
+                    playlistFile = "project.json";
+                    break;
+                default:
+                    continue;
             }
             string fileName = wallpaper.FullPath + "/" + playlistFile;
             files.Add(fileName);
