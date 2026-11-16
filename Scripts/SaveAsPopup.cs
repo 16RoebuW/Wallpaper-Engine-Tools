@@ -8,5 +8,5 @@ public partial class SaveAsPopup : PopupPanel
     [Export]
     public LineEdit LineEdit;
     [Export]
-    public CheckBox CheckBox;
+    public CheckBox AddToEngineCheckBox;
 }

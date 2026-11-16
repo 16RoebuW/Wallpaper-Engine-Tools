@@ -24,6 +24,8 @@ public partial class PlaylistCreator : Control
     HBoxContainer WallpaperCarousel;
     [Export]
     SaveAsPopup SaveAsPopup;
+    [Export]
+    FileDialog FileDialog;
 
     [Export]
     Label TagsLabel;
@@ -69,11 +71,43 @@ public partial class PlaylistCreator : Control
         };
         queryBoxOffset = QueryContainer.GetChildCount();
         SaveAsPopup.SaveButton.Pressed += OnSaveAsPopupPressed;
+        FileDialog.FileSelected += OnFileSelected;
     }
 
     private void OnBackPressed()
     {
         Hide();
+    }
+
+    private void OnOpenPressed()
+    {
+        FileDialog.Popup();
+    }
+
+    private void OnFileSelected(string path)
+    {
+        try
+        {
+            var file = FileAccess.Open(path, FileAccess.ModeFlags.Read);
+            string json = file.GetAsText();
+            file.Close();
+            var parsed = Json.ParseString(json).AsGodotDictionary();
+            var filters = GetFilterListFromLoadedStructure(parsed["filter"].AsGodotArray<Dictionary>());
+            foreach ((RuleSymbol rule, HashSet<Tag> tags) in filters)
+            {
+                var filter = AddRule((long)rule);
+                filter.SetTags(tags);
+            }
+            SaveAsPopup.LineEdit.Text = parsed["name"].AsString();
+        }
+        catch (Exception ex)
+        {
+            GD.PrintErr(ex);
+        }
+        finally
+        {
+            RefreshPreview();
+        }
     }
 
     private void OnSaveAsPressed()
@@ -91,7 +125,7 @@ public partial class PlaylistCreator : Control
         Dictionary toSave = new() { { "name", name }, { "filter", filtersRecord } };
         ToolsDataManager.SavePlaylistFilter(toSave);
 
-        if (!SaveAsPopup.CheckBox.ButtonPressed)
+        if (!SaveAsPopup.AddToEngineCheckBox.ButtonPressed)
         {
             return;
         }
@@ -141,7 +175,7 @@ public partial class PlaylistCreator : Control
         return res;
     }
 
-    private List<(RuleSymbol, HashSet<Tag>)> GetFilterListFromLoadedStructure(List<Dictionary> loaded)
+    private List<(RuleSymbol, HashSet<Tag>)> GetFilterListFromLoadedStructure(Array<Dictionary> loaded)
     {
         List<(RuleSymbol, HashSet<Tag>)> res = [];
         foreach (var dict in loaded)
@@ -247,34 +281,31 @@ public partial class PlaylistCreator : Control
 
     public void OnAddRulePressed(long id)
     {
+        AddRule(id);
+        RefreshPreview();
+    }
+
+    private FilterRule AddRule(long id)
+    {
         switch (id)
         {
             case 0:
-                AddRuleWithCheckboxes(RuleSymbol.Any, "ANY"); 
-                break;
+                return AddRuleWithCheckboxes(RuleSymbol.Any, "ANY");
             case 1:
-                AddRuleWithCheckboxes(RuleSymbol.All, "ALL");
-                break;
+                return AddRuleWithCheckboxes(RuleSymbol.All, "ALL");
             case 2:
-                AddRule(RuleSymbol.Not, "NOT");
-                break;
+                return AddRule(RuleSymbol.Not, "NOT");
             case 3:
-                AddRule(RuleSymbol.And, "AND");
-                break;
+                return AddRule(RuleSymbol.And, "AND");
             case 4:
-                AddRule(RuleSymbol.Or, "OR");
-                break;
+                return AddRule(RuleSymbol.Or, "OR");
             case 5:
-                AddRule(RuleSymbol.OpenBracket, "(");
-                break;
+                return AddRule(RuleSymbol.OpenBracket, "(");
             case 6:
-                AddRule(RuleSymbol.CloseBracket, ")");
-                break;
+                return AddRule(RuleSymbol.CloseBracket, ")");
             default:
-                break;
+                throw new NotImplementedException();
         }
-
-        RefreshPreview();
     }
 
     private void RefreshPreview()
@@ -313,11 +344,7 @@ public partial class PlaylistCreator : Control
             HashSet<Tag> tags = [];
             if (rule.Rule == RuleSymbol.Any || rule.Rule == RuleSymbol.All)
             {
-                var tagIndices = rule.GetCheckedTagIndices();
-                foreach (var tagIndex in tagIndices)
-                {
-                    tags.Add(tagsList[tagIndex]);
-                }
+                tags = rule.GetCheckedTags();
             }
             filterList.Add((rule.Rule, tags));
         }
@@ -342,25 +369,27 @@ public partial class PlaylistCreator : Control
         CloseBracket
     }
 
-    private void AddRuleWithCheckboxes(RuleSymbol symbol, string display)
+    private FilterRule AddRuleWithCheckboxes(RuleSymbol symbol, string display)
     {
         TabBar.AddTab(display);
 
         FilterRule rule = FilterRuleScene.Instantiate<FilterRule>();
-        rule.SetupRuleWithCheckboxes(symbol, TagNameContainer, TabBar.GetTabRect(TabBar.TabCount - 1).Size.X);
+        rule.SetupRuleWithCheckboxes(symbol, tagsList, TabBar.GetTabRect(TabBar.TabCount - 1).Size.X);
         rule.DeletePressed += () => OnDeletePressed(rule);
         rule.TagsStateChanged += RefreshPreview;
         QueryContainer.AddChild(rule);
+        return rule;
     }
 
-    private void AddRule(RuleSymbol symbol, string display)
+    private FilterRule AddRule(RuleSymbol symbol, string display)
     {
         TabBar.AddTab(display);
 
         FilterRule rule = FilterRuleScene.Instantiate<FilterRule>();
-        rule.SetupRuleWithoutCheckboxes(symbol, TagNameContainer, TabBar.GetTabRect(TabBar.TabCount - 1).Size.X);
+        rule.SetupRuleWithoutCheckboxes(symbol, TabBar.GetTabRect(TabBar.TabCount - 1).Size.X);
         rule.DeletePressed += () => OnDeletePressed(rule);
         QueryContainer.AddChild(rule);
+        return rule;
     }
 
     private void OnDeletePressed(FilterRule source)

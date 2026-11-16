@@ -1,6 +1,7 @@
 using Godot;
 using System;
 using System.Collections.Generic;
+using System.Linq;
 
 public partial class FilterRule : Container
 {
@@ -22,10 +23,10 @@ public partial class FilterRule : Container
     [Signal]
     public delegate void TagsStateChangedEventHandler();
 
-    bool[] checkedIndices;
+    Dictionary<Tag, CheckBox> tagBoxes;
     int checkboxStartIndex = 0;
 
-    public void SetupRuleWithoutCheckboxes(PlaylistCreator.RuleSymbol symbol, VBoxContainer tagContainer, float width)
+    public void SetupRuleWithoutCheckboxes(PlaylistCreator.RuleSymbol symbol, float width)
     {
         var spacer = ButtonSpacerScene.Instantiate<Control>();
         AddChild(spacer);
@@ -38,7 +39,7 @@ public partial class FilterRule : Container
         CustomMinimumSize = new Vector2(width, 0);
     }
 
-    public void SetupRuleWithCheckboxes(PlaylistCreator.RuleSymbol symbol, VBoxContainer tagContainer, float width)
+    public void SetupRuleWithCheckboxes(PlaylistCreator.RuleSymbol symbol, List<Tag> tags, float width)
     {
         var allButton = AllButtonScene.Instantiate<BaseButton>();
         allButton.Pressed += OnAllPressed;
@@ -51,62 +52,74 @@ public partial class FilterRule : Container
         AddChild(delButton);
         checkboxStartIndex = GetChildCount();
 
-        const int tagStartIndex = 1;
-        for (int i = tagStartIndex; i < tagContainer.GetChildCount(); i++)
-        {
-            var tagNameContainer = tagContainer.GetChild<Control>(i);
+        tagBoxes = [];
 
+        foreach (var tag in tags)
+        {
             var boxContainer = TagToggleScene.Instantiate<PanelContainer>();
-            boxContainer.SelfModulate = tagNameContainer.SelfModulate;
-            tagNameContainer.ItemRectChanged += () => boxContainer.CustomMinimumSize = new Vector2(0, tagNameContainer.Size.Y);
+            boxContainer.SelfModulate = tag.Colour;
+            //tagNameContainer.ItemRectChanged += () => boxContainer.CustomMinimumSize = new Vector2(0, tagNameContainer.Size.Y);
             var box = boxContainer.GetNode<CheckBox>("CheckBox");
-            int boxIndex = i - tagStartIndex;
-            box.Toggled += (toggledOn) => CheckBoxToggled(boxIndex, toggledOn);
+            box.Toggled += (toggledOn) => CheckBoxToggled(toggledOn);
+            tagBoxes.Add(tag, box);
             AddChild(boxContainer);
         }
-
-        checkedIndices = new bool[tagContainer.GetChildCount() - tagStartIndex];
 
         Rule = symbol;
         CustomMinimumSize = new Vector2(width, 0);
     }
 
-    private void OnAllPressed()
+    /// <summary>
+    /// Enable the checkboxes for all the tags in <c>tags</c>. Unrecognised tags are skipped.
+    /// </summary>
+    /// <param name="tags"></param>
+    public void SetTags(HashSet<Tag> tags)
     {
-        for (int i = 0; i < checkedIndices.Length; i++)
+        foreach (var tag in tags)
         {
-            checkedIndices[i] = true;
-            GetChild(i + checkboxStartIndex).GetNode<CheckBox>("CheckBox").SetPressedNoSignal(true);
+            if (tagBoxes.TryGetValue(tag, out CheckBox value))
+            {
+                value.SetPressedNoSignal(true);
+            } 
+            else
+            {
+                GD.PrintErr($"Tag '{tag}' not found");
+            }
         }
         EmitSignal(SignalName.TagsStateChanged);
+    }
+
+    private void OnAllPressed()
+    {
+        SetAll(true);
     }
 
     private void OnNonePressed()
     {
-        for (int i = 0; i < checkedIndices.Length; i++)
+        SetAll(false);
+    }
+
+    private void SetAll(bool value)
+    {
+        foreach ((var k, _) in tagBoxes)
         {
-            checkedIndices[i] = false;
-            GetChild(i + checkboxStartIndex).GetNode<CheckBox>("CheckBox").SetPressedNoSignal(false);
+            tagBoxes[k].ButtonPressed = value;
+        }
+        for (int i = 0; i < tagBoxes.Count; i++)
+        {
+            GetChild(i + checkboxStartIndex).GetNode<CheckBox>("CheckBox").SetPressedNoSignal(value);
         }
         EmitSignal(SignalName.TagsStateChanged);
     }
 
-    private void CheckBoxToggled(int idx, bool toggledOn)
+    private void CheckBoxToggled(bool toggledOn)
     {
-        checkedIndices[idx] = toggledOn;
         EmitSignal(SignalName.TagsStateChanged);
     }
 
-    public List<int> GetCheckedTagIndices()
+    public HashSet<Tag> GetCheckedTags()
     {
-        List<int> res = [];
-        for (int i = 0; i < checkedIndices.Length; i++)
-        {
-            if (checkedIndices[i])
-            {
-                res.Add(i);
-            }
-        }
-        return res;
+        // For loop would probably be more efficient
+        return [..tagBoxes.Where((kv) => kv.Value.ButtonPressed).Select(kv => kv.Key)];
     }
 }

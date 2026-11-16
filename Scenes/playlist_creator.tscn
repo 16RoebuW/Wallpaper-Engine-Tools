@@ -45,7 +45,7 @@ corner_radius_bottom_right = 3
 corner_radius_bottom_left = 3
 corner_detail = 5
 
-[node name="PlaylistCreator" type="MarginContainer" unique_id=66200200 node_paths=PackedStringArray("AddRuleButton", "WallpaperCarousel", "SaveAsPopup", "TagsLabel", "TagNameContainer", "QueryContainer", "TabBar")]
+[node name="PlaylistCreator" type="MarginContainer" unique_id=66200200 node_paths=PackedStringArray("AddRuleButton", "WallpaperCarousel", "SaveAsPopup", "FileDialog", "TagsLabel", "TagNameContainer", "QueryContainer", "TabBar")]
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
@@ -56,8 +56,9 @@ script = ExtResource("2_iuu80")
 AddRuleButton = NodePath("HBoxContainer/Body/VBoxContainer/OptionButton")
 WallpaperCarousel = NodePath("HBoxContainer/Body/VBoxContainer/PreviewCarousel")
 SaveAsPopup = NodePath("SaveAsPopup")
+FileDialog = NodePath("FileDialog")
 TagsLabel = NodePath("HBoxContainer/Body/VBoxContainer/HBoxContainer/Control")
-TagNameContainer = NodePath("HBoxContainer/Body/VBoxContainer/ScrollContainer/QueryBox/VBoxContainer")
+TagNameContainer = NodePath("HBoxContainer/Body/VBoxContainer/ScrollContainer/QueryBox/TagContainer")
 QueryContainer = NodePath("HBoxContainer/Body/VBoxContainer/ScrollContainer/QueryBox")
 TabBar = NodePath("HBoxContainer/Body/VBoxContainer/HBoxContainer/TabBar")
 TagLabelScene = ExtResource("5_8dob8")
@@ -141,20 +142,31 @@ size_flags_horizontal = 3
 size_flags_vertical = 3
 theme_override_constants/separation = 0
 
-[node name="VBoxContainer" type="VBoxContainer" parent="HBoxContainer/Body/VBoxContainer/ScrollContainer/QueryBox" unique_id=1724324478]
+[node name="TagContainer" type="VBoxContainer" parent="HBoxContainer/Body/VBoxContainer/ScrollContainer/QueryBox" unique_id=1724324478]
 layout_mode = 2
 theme_override_constants/separation = 0
 
-[node name="Control" type="Control" parent="HBoxContainer/Body/VBoxContainer/ScrollContainer/QueryBox/VBoxContainer" unique_id=1077848169]
+[node name="Control" type="Control" parent="HBoxContainer/Body/VBoxContainer/ScrollContainer/QueryBox/TagContainer" unique_id=1077848169]
 custom_minimum_size = Vector2(0, 77)
 layout_mode = 2
 
-[node name="SaveButton" type="Button" parent="HBoxContainer/Body/VBoxContainer" unique_id=560610710]
+[node name="ButtonContainer" type="HBoxContainer" parent="HBoxContainer/Body/VBoxContainer" unique_id=2039250922]
+layout_mode = 2
+alignment = 1
+
+[node name="SaveButton" type="Button" parent="HBoxContainer/Body/VBoxContainer/ButtonContainer" unique_id=560610710]
 layout_mode = 2
 size_flags_horizontal = 4
 size_flags_vertical = 8
 theme = ExtResource("2_ppgd2")
 text = "Save As..."
+
+[node name="LoadButton" type="Button" parent="HBoxContainer/Body/VBoxContainer/ButtonContainer" unique_id=629259887]
+layout_mode = 2
+size_flags_horizontal = 4
+size_flags_vertical = 8
+theme = ExtResource("2_ppgd2")
+text = "Open..."
 
 [node name="Button" type="Button" parent="HBoxContainer/Body" unique_id=1560357884]
 layout_mode = 2
@@ -168,9 +180,21 @@ size_flags_horizontal = 3
 theme_override_styles/panel = SubResource("StyleBoxFlat_iuu80")
 
 [node name="SaveAsPopup" parent="." unique_id=759784018 instance=ExtResource("8_1gwaf")]
+size = Vector2i(1008, 146)
 visible = false
+
+[node name="FileDialog" type="FileDialog" parent="." unique_id=1229439220]
+title = "Open a File"
+file_mode = 0
+display_mode = 1
+access = 1
+root_subfolder = "user://playlists"
+filters = PackedStringArray("*.json")
+show_hidden_files = false
+use_native_dialog = true
 
 [connection signal="active_tab_rearranged" from="HBoxContainer/Body/VBoxContainer/HBoxContainer/TabBar" to="." method="OnActiveTabRearranged"]
 [connection signal="tab_selected" from="HBoxContainer/Body/VBoxContainer/HBoxContainer/TabBar" to="." method="OnTabSelected"]
-[connection signal="pressed" from="HBoxContainer/Body/VBoxContainer/SaveButton" to="." method="OnSaveAsPressed"]
+[connection signal="pressed" from="HBoxContainer/Body/VBoxContainer/ButtonContainer/SaveButton" to="." method="OnSaveAsPressed"]
+[connection signal="pressed" from="HBoxContainer/Body/VBoxContainer/ButtonContainer/LoadButton" to="." method="OnOpenPressed"]
 [connection signal="pressed" from="HBoxContainer/Body/Button" to="." method="OnBackPressed"]
