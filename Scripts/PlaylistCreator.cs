@@ -43,7 +43,6 @@ public partial class PlaylistCreator : Control
 
     private int lastSelectedTab = 0;
     private int queryBoxOffset;
-    // Maintain our own copy because we need a fixed order. Using the dict will *probably* work, but this is safer
     private List<Tag> tagsList = [];
 
     public override void _Ready()
@@ -85,13 +84,17 @@ public partial class PlaylistCreator : Control
     private void OnSaveAsPopupPressed()
     {
         string name = SaveAsPopup.LineEdit.Text;
-        if (!ToolsDataManager.IsValidFilename(name))
-        {
-            GD.PrintErr("Invalid playlist name provided");
-            return;
-        }
 
         List<(RuleSymbol, HashSet<Tag>)> filterList = CollectFilter();
+
+        var filtersRecord = GetJsonConvertibleFilterList(filterList);
+        Dictionary toSave = new() { { "name", name }, { "filter", filtersRecord } };
+        ToolsDataManager.SavePlaylistFilter(toSave);
+
+        if (!SaveAsPopup.CheckBox.ButtonPressed)
+        {
+            return;
+        }
 
         try
         {
@@ -101,13 +104,15 @@ public partial class PlaylistCreator : Control
             {
                 throw new Exception("Playlist was empty");
             }
+
             var playlist = GetPlaylistDict(name, wallpapers);
             ToolsDataManager.BackupPreferences();
             UpdatePrefs(name, playlist);
             var json = Json.Stringify(Globals.Preferences, indent: "\t");
             using var file = FileAccess.Open(WELoader.GetPrefsPath(), FileAccess.ModeFlags.Write);
             file.StoreString(json);
-            GD.Print("Saved to user config");
+            GD.Print("Saved to wallpaper engine config");
+
             SaveAsPopup.Hide();
         }
         catch (Exception ex)
@@ -117,6 +122,50 @@ public partial class PlaylistCreator : Control
         }
     }
 
+    private Array<Dictionary> GetJsonConvertibleFilterList(List<(RuleSymbol, HashSet<Tag>)> filterList)
+    {
+        Array<Dictionary> res = [];
+        foreach (var (symbol, tags) in filterList)
+        {
+            Dictionary rule = [];
+            rule["symbol"] = Enum.GetName(symbol);
+            Array<string> tagIdentifiers = [];
+            foreach (var tag in tags)
+            {
+                tagIdentifiers.Add(tag.GetUniqueName());
+            }
+            rule["tags"] = tagIdentifiers;
+            res.Add(rule);
+        }
+
+        return res;
+    }
+
+    private List<(RuleSymbol, HashSet<Tag>)> GetFilterListFromLoadedStructure(List<Dictionary> loaded)
+    {
+        List<(RuleSymbol, HashSet<Tag>)> res = [];
+        foreach (var dict in loaded)
+        {
+            RuleSymbol symbol = Enum.Parse<RuleSymbol>(dict["symbol"].AsString());
+            HashSet<Tag> tags = [];
+            foreach (var tag in dict["tags"].AsGodotArray())
+            {
+                var parsed = Tag.FromString(tag.AsString());
+                if (parsed is null) {
+                    continue;
+                }
+                tags.Add(parsed);
+            }
+            res.Add((symbol, tags));
+        }
+        return res;
+    }
+
+    /// <summary>
+    /// Update the global user preferences object with the provided playlist
+    /// </summary>
+    /// <param name="playlistName"></param>
+    /// <param name="playlist"></param>
     private static void UpdatePrefs(string playlistName, Dictionary playlist)
     {
         Godot.Collections.Array prefsPlaylists = Globals.LoadFromUntrustworthyDict(Globals.Preferences, [Globals.UserName, "general", "playlists"]).AsGodotArray();
@@ -276,6 +325,11 @@ public partial class PlaylistCreator : Control
         return filterList;
     }
 
+    /// <summary>
+    /// Logical operators for tag membership in the playlist.
+    /// <para/>
+    /// <b>Warning:</b> Enum names are saved to JSON, do not change!
+    /// </summary>
     public enum RuleSymbol
     {
         Any,

@@ -13,9 +13,30 @@ public partial class Tag
         Colour = colour.GetValueOrDefault(Colors.White);
     }
 
+    public string GetUniqueName()
+    {
+        return Category + "_" + Name;
+    }
+
+    public static Tag FromString(string name)
+    {
+        if (!name.Contains("_"))
+        {
+            return null;
+        }
+
+        var split = name.Split('_');
+        if (split.Length != 2)
+        {
+            return null;
+        }
+
+        return new Tag(split[1], split[0]);
+    }
+
     public override int GetHashCode()
     {
-        return (Name + "_" + Category).GetHashCode();
+        return GetUniqueName().GetHashCode();
     }
 
     public override string ToString()

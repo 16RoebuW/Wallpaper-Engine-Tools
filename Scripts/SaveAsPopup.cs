@@ -7,4 +7,6 @@ public partial class SaveAsPopup : PopupPanel
     public Button SaveButton;
     [Export]
     public LineEdit LineEdit;
+    [Export]
+    public CheckBox CheckBox;
 }

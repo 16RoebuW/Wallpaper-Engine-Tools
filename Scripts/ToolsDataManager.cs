@@ -2,7 +2,9 @@ using Godot;
 using Godot.Collections;
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Reflection;
+using System.Text;
 
 public partial class ToolsDataManager : Node
 {
@@ -60,6 +62,8 @@ public partial class ToolsDataManager : Node
     const string PrefsBackupName = "config.json";
     const string ViewSettingsName = "view_settings.json";
     const string ToolsConfigName = "config.ini";
+    const string PlaylistFilterPrefix = "playlists/";
+    const string PlaylistFilterSuffix = ".json";
 
     public static ToolsDataManager Instance;
 
@@ -113,7 +117,7 @@ public partial class ToolsDataManager : Node
         file.StoreString(json);
     }
 
-    public static HashSet<Tag> LoadFilter()
+    public static HashSet<Tag> LoadViewFilter()
     {
         HashSet<Tag> res = [];
 
@@ -265,6 +269,48 @@ public partial class ToolsDataManager : Node
             }
         }
         return true;
+    }
+
+    public static string UniqueSanitizedName(string anyString)
+    {
+        StringBuilder builder = new();
+        var invalid = System.IO.Path.GetInvalidFileNameChars();
+
+        foreach (char c in anyString)
+        {
+
+            if (invalid.Contains(c) || c == '+')
+            {
+                builder.Append('+');
+                builder.Append(((int)c).ToString());
+                builder.Append('+');
+            } 
+            else
+            {
+                builder.Append(c);
+            }
+        }
+
+        return builder.ToString();
+    }
+
+    public static void SavePlaylistFilter(Dictionary filter)
+    {
+        string name = UniqueSanitizedName(filter["name"].ToString());
+
+        string json = Json.Stringify(filter);
+        DirAccess.MakeDirRecursiveAbsolute(FullPath(PlaylistFilterPrefix));
+        string path = FullPath(PlaylistFilterPrefix + name + PlaylistFilterSuffix);
+        var file = FileAccess.Open(path, FileAccess.ModeFlags.Write);
+
+        if (file is null)
+        {
+            GD.PrintErr($"Failed to open '{path}': {FileAccess.GetOpenError()}");
+            return;
+        }
+
+        file.StoreString(json);
+        file.Close();
     }
 
     public static void BackupPreferences(string json)

@@ -127,7 +127,7 @@ public partial class UiController : Node
 
         TagSearchBox.Editable = false;
 
-        filter = ToolsDataManager.LoadFilter();
+        filter = ToolsDataManager.LoadViewFilter();
         foreach (var tag in filter)
         {
             foreach (var tagNode in filterTags)

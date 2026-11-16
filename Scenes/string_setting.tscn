@@ -1,6 +1,6 @@
 [gd_scene format=3 uid="uid://dhubo2ul6wyiy"]
 
-[ext_resource type="Script" uid="uid://coddyr5fg2c5h" path="res://Scenes/StringSetting.cs" id="1_i5w7x"]
+[ext_resource type="Script" uid="uid://coddyr5fg2c5h" path="res://Scripts/StringSetting.cs" id="1_i5w7x"]
 [ext_resource type="PackedScene" uid="uid://bu4v1ektlo667" path="res://Scenes/debounced_line_edit.tscn" id="2_13xdj"]
 [ext_resource type="Texture2D" uid="uid://dw614067g5s32" path="res://Icons/arrow-rotate-left-solid.png" id="2_alvv6"]
 
