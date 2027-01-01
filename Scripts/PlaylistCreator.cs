@@ -6,8 +6,7 @@ using System.Linq;
 
 public partial class PlaylistCreator : Control
 {
-    [Export]
-    Dictionary DefaultPlaylistSettings = new()
+    static Dictionary DefaultPlaylistSettings = new()
     {
         {"delay", 60 },
         {"mode", "timer" },
@@ -72,6 +71,24 @@ public partial class PlaylistCreator : Control
         queryBoxOffset = QueryContainer.GetChildCount();
         SaveAsPopup.SaveButton.Pressed += OnSaveAsPopupPressed;
         FileDialog.FileSelected += OnFileSelected;
+    }
+
+    public static Dictionary GetPlaylistFromFilterJson(string json)
+    {
+        try
+        {
+            var parsed = Json.ParseString(json).AsGodotDictionary();
+            string name = parsed["name"].AsString();
+            var filters = GetFilterListFromLoadedStructure(parsed["filter"].AsGodotArray<Dictionary>());
+            var operations = ParseFilter(filters);
+            var wallpapers = FilterWallpapers(operations);
+            return GetPlaylistDict(name, wallpapers);
+        }
+        catch (Exception ex)
+        {
+            GD.PrintErr(ex);
+            return null;
+        }
     }
 
     private void OnBackPressed()
@@ -141,11 +158,8 @@ public partial class PlaylistCreator : Control
 
             var playlist = GetPlaylistDict(name, wallpapers);
             ToolsDataManager.BackupPreferences();
-            UpdatePrefs(name, playlist);
-            var json = Json.Stringify(Globals.Preferences, indent: "\t");
-            using var file = FileAccess.Open(WELoader.GetPrefsPath(), FileAccess.ModeFlags.Write);
-            file.StoreString(json);
-            GD.Print("Saved to wallpaper engine config");
+            ToolsDataManager.UpdatePrefs([playlist]);
+            ToolsDataManager.WritePreferences();
 
             SaveAsPopup.Hide();
         }
@@ -175,7 +189,7 @@ public partial class PlaylistCreator : Control
         return res;
     }
 
-    private List<(RuleSymbol, HashSet<Tag>)> GetFilterListFromLoadedStructure(Array<Dictionary> loaded)
+    private static List<(RuleSymbol, HashSet<Tag>)> GetFilterListFromLoadedStructure(Array<Dictionary> loaded)
     {
         List<(RuleSymbol, HashSet<Tag>)> res = [];
         foreach (var dict in loaded)
@@ -195,27 +209,7 @@ public partial class PlaylistCreator : Control
         return res;
     }
 
-    /// <summary>
-    /// Update the global user preferences object with the provided playlist
-    /// </summary>
-    /// <param name="playlistName"></param>
-    /// <param name="playlist"></param>
-    private static void UpdatePrefs(string playlistName, Dictionary playlist)
-    {
-        Godot.Collections.Array prefsPlaylists = Globals.LoadFromUntrustworthyDict(Globals.Preferences, [Globals.UserName, "general", "playlists"]).AsGodotArray();
-        foreach (var existingPlaylist in prefsPlaylists)
-        {
-            if (existingPlaylist.AsGodotDictionary()["name"].AsString().Equals(playlistName))
-            {
-                prefsPlaylists.Remove(existingPlaylist);
-                GD.Print("Overwriting existing playlist...");
-                break;
-            }
-        }
-        prefsPlaylists.Add(playlist);
-    }
-
-    public Dictionary GetPlaylistDict(string name, List<WallpaperInfo> wallpapers)
+    public static Dictionary GetPlaylistDict(string name, List<WallpaperInfo> wallpapers)
     {
         Array<string> files = [];
         foreach (var wallpaper in wallpapers)
@@ -253,7 +247,7 @@ public partial class PlaylistCreator : Control
         };
     }
 
-    private List<WallpaperInfo> FilterWallpapers(List<Func<Stack<bool>, HashSet<Tag>, bool>> operations, int max = 0)
+    private static List<WallpaperInfo> FilterWallpapers(List<Func<Stack<bool>, HashSet<Tag>, bool>> operations, int max = 0)
     {
         List<WallpaperInfo> filtered = [];
         foreach (var wallpaper in Globals.LoadedWallpapers)
@@ -409,7 +403,7 @@ public partial class PlaylistCreator : Control
         rule.GetParent().MoveChild(rule, to + 1);
     }
 
-    private List<Func<Stack<bool>, HashSet<Tag>, bool>> ParseFilter(List<(RuleSymbol, HashSet<Tag>)> symbols)
+    private static List<Func<Stack<bool>, HashSet<Tag>, bool>> ParseFilter(List<(RuleSymbol, HashSet<Tag>)> symbols)
     {
         // https://en.wikipedia.org/wiki/Shunting_yard_algorithm#The_algorithm_in_detail
 

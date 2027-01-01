@@ -1,9 +1,11 @@
 using Godot;
 using Godot.Collections;
 using System;
-using System.Collections;
 using System.Collections.Generic;
+using System.IO;
 using System.Linq;
+using System.Threading.Tasks;
+using System.Xml.Linq;
 using Dictionary = Godot.Collections.Dictionary;
 
 public partial class UiController : Node
@@ -23,7 +25,7 @@ public partial class UiController : Node
     [Export]
     Container WallpaperContainer;
     [Export]
-    Control PlaylistCreator;
+    PlaylistCreator PlaylistCreator;
     [Export]
     Container FilterTagContainer;
     [Export]
@@ -36,6 +38,8 @@ public partial class UiController : Node
     Label NoWallpapersLoaded;
     [Export]
     ButtonGroup SortButtonGroup;
+    [Export]
+    ProgressPopup ProgressPopup;
 
     private List<WallpaperPreview> selectedWallpapers = [];
 
@@ -144,6 +148,53 @@ public partial class UiController : Node
     public override void _ExitTree()
     {
         ToolsDataManager.SaveViewSettings(filter, sortMode);
+    }
+
+    private async void OnUpdatePlaylistsPressed()
+    {
+        // TODO: popup progress bar and block input
+        ProgressPopup.TitleLabel.Text = "Updating wallpapers";
+        ProgressPopup.DetailLabel.Text = "Finding playlists";
+        ProgressPopup.Progress.Value = 0;
+        ProgressPopup.Popup();
+        GetTree().Paused = true;
+
+        await Task.Run(() =>
+        {
+            Array<Dictionary> playlists = [];
+            string path = ToolsDataManager.PlaylistFilterPath;
+            var dir = DirAccess.Open(path);
+            if (dir is null)
+            {
+                GD.PrintErr("Failed to open workshop path: " + DirAccess.GetOpenError());
+                return;
+            }
+            string[] files = dir.GetFiles();
+            ProgressPopup.SetMaxDeferred(files.Length + 2);
+            foreach (string fileName in files)
+            {
+                ProgressPopup.IncrementProgressDeferred();
+                ProgressPopup.UpdateDetailsDeferred($"Collecting wallpapers for {fileName}...");
+                var fullFilePath = dir.GetCurrentDir() + "/" + fileName;
+                var file = Godot.FileAccess.Open(fullFilePath, Godot.FileAccess.ModeFlags.Read);
+                if (file is null)
+                {
+                    GD.PrintErr($"Failed to open playlist file ({fileName}), reason: " + Godot.FileAccess.GetOpenError());
+                    continue;
+                }
+                string json = file.GetAsText();
+                playlists.Add(PlaylistCreator.GetPlaylistFromFilterJson(json));
+            }
+            ProgressPopup.UpdateDetailsDeferred("Writing preferences...");
+            ToolsDataManager.BackupPreferences();
+            ToolsDataManager.UpdatePrefs(playlists);
+            ToolsDataManager.WritePreferences();
+
+            ProgressPopup.IncrementProgressDeferred();
+            GD.Print($"Updated {playlists.Count} playlists");
+        });
+        ProgressPopup.Hide();
+        GetTree().Paused = false;
     }
 
     private void OnSortGroupPressed(BaseButton pressed)

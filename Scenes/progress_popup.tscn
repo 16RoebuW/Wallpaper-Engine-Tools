@@ -1,0 +1,41 @@
+[gd_scene format=3 uid="uid://cxpx8k3ntafot"]
+
+[ext_resource type="Theme" uid="uid://cjckkb8jxwok" path="res://Resources/title.tres" id="1_7i55s"]
+[ext_resource type="Theme" uid="uid://dxpd6rckn4unn" path="res://Resources/main_theme.tres" id="1_neloa"]
+[ext_resource type="Script" uid="uid://b86ki3e6pr5x0" path="res://Scripts/ProgressPopup.cs" id="2_7lrlo"]
+
+[node name="ProgressPopup" type="PopupPanel" unique_id=775364761 node_paths=PackedStringArray("Progress", "TitleLabel", "DetailLabel")]
+oversampling_override = 1.0
+size = Vector2i(1008, 112)
+visible = true
+theme = ExtResource("1_neloa")
+script = ExtResource("2_7lrlo")
+Progress = NodePath("VBoxContainer/ProgressBar")
+TitleLabel = NodePath("VBoxContainer/Title")
+DetailLabel = NodePath("VBoxContainer/Detail")
+
+[node name="VBoxContainer" type="VBoxContainer" parent="." unique_id=1450937430]
+custom_minimum_size = Vector2(1000, 0)
+anchors_preset = 14
+anchor_top = 0.5
+anchor_right = 1.0
+anchor_bottom = 0.5
+offset_left = 4.0
+offset_top = -52.0
+offset_right = -4.0
+offset_bottom = 52.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_constants/separation = 10
+
+[node name="Title" type="Label" parent="VBoxContainer" unique_id=1953011802]
+layout_mode = 2
+theme = ExtResource("1_7i55s")
+text = "Loading..."
+horizontal_alignment = 1
+
+[node name="ProgressBar" type="ProgressBar" parent="VBoxContainer" unique_id=669281394]
+layout_mode = 2
+
+[node name="Detail" type="Label" parent="VBoxContainer" unique_id=1063768097]
+layout_mode = 2

@@ -15,6 +15,7 @@
 [ext_resource type="PackedScene" uid="uid://chxec4yvhnyqu" path="res://Scenes/foldable_tag_container.tscn" id="10_pnowx"]
 [ext_resource type="Texture2D" uid="uid://bibd7lcgikb8w" path="res://Icons/ambiguous.svg" id="11_5n2sy"]
 [ext_resource type="Texture2D" uid="uid://dsdfbkn11k84p" path="res://Icons/ambiguous_disabled.svg" id="12_txtg5"]
+[ext_resource type="PackedScene" uid="uid://cxpx8k3ntafot" path="res://Scenes/progress_popup.tscn" id="16_voqfy"]
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_epkga"]
 content_margin_left = 2.0
@@ -29,6 +30,7 @@ corner_radius_bottom_left = 3
 corner_detail = 5
 
 [node name="Wallpapers" type="Control" unique_id=2099854384]
+process_mode = 1
 layout_mode = 3
 anchors_preset = 15
 anchor_right = 1.0
@@ -251,18 +253,29 @@ size_flags_vertical = 8
 [node name="MarginContainer" type="MarginContainer" parent="Body/PanelContainer" unique_id=1633034654]
 layout_mode = 2
 
-[node name="CreateButton" type="Button" parent="Body/PanelContainer/MarginContainer" unique_id=1507033522]
+[node name="ButtonContainer" type="HBoxContainer" parent="Body/PanelContainer/MarginContainer" unique_id=1820351033]
+layout_mode = 2
+theme_override_constants/separation = 16
+alignment = 1
+
+[node name="CreateButton" type="Button" parent="Body/PanelContainer/MarginContainer/ButtonContainer" unique_id=1507033522]
 layout_mode = 2
 size_flags_horizontal = 4
 theme = ExtResource("5_ucp0k")
-text = "Create Playlist"
+text = "Create Playlist..."
+
+[node name="UpdateButton" type="Button" parent="Body/PanelContainer/MarginContainer/ButtonContainer" unique_id=1282142952]
+layout_mode = 2
+size_flags_horizontal = 4
+theme = ExtResource("5_ucp0k")
+text = "Update Playlists"
 
 [node name="WELoader" type="Node" parent="." unique_id=46521743]
 script = ExtResource("1_1h7kx")
 WallpaperPreviewScene = ExtResource("2_5v4cw")
 PlaceholderImageTexture = ExtResource("7_s0iw1")
 
-[node name="UIController" type="Node" parent="." unique_id=464476138 node_paths=PackedStringArray("ItemTagContainer", "TagSearchBox", "DetailsTitle", "DetailsPreview", "WallpaperContainer", "PlaylistCreator", "FilterTagContainer", "NoWallpapersLoaded")]
+[node name="UIController" type="Node" parent="." unique_id=464476138 node_paths=PackedStringArray("ItemTagContainer", "TagSearchBox", "DetailsTitle", "DetailsPreview", "WallpaperContainer", "PlaylistCreator", "FilterTagContainer", "NoWallpapersLoaded", "ProgressPopup")]
 script = ExtResource("8_epkga")
 TagOptionScene = ExtResource("2_g8jsr")
 ItemTagContainer = NodePath("../Body/VBoxContainer/Browser/DetailsPanel/MarginContainer/VBoxContainer/ScrollContainer/ScrollSpacerContainer/TagButtonContainer")
@@ -278,15 +291,21 @@ AmbiguousCheckBoxEnabled = ExtResource("11_5n2sy")
 AmbiguousCheckBoxDisabled = ExtResource("12_txtg5")
 NoWallpapersLoaded = NodePath("../Body/VBoxContainer/Browser/Control/NoWallpapersLabel")
 SortButtonGroup = ExtResource("4_40eya")
+ProgressPopup = NodePath("../ProgressPopup")
 
 [node name="PlaylistCreator" parent="." unique_id=66200200 instance=ExtResource("9_4ckoh")]
 visible = false
 layout_mode = 1
+
+[node name="ProgressPopup" parent="." unique_id=775364761 instance=ExtResource("16_voqfy")]
+initial_position = 1
+visible = false
 
 [connection signal="pressed" from="Body/VBoxContainer/OptionsBar/HBoxContainer/OptionsButton" to="UIController" method="OnOptionsButtonPressed"]
 [connection signal="DebouncedTextChanged" from="Body/VBoxContainer/OptionsBar/HBoxContainer/DebouncedLineEdit" to="UIController" method="OnSearchTextChanged"]
 [connection signal="pressed" from="Body/VBoxContainer/Browser/FilterPanel/MarginContainer/ScrollContainer/ScrollSpacerContainer/ClearButton" to="UIController" method="OnFilterClearedPressed"]
 [connection signal="text_changed" from="Body/VBoxContainer/Browser/DetailsPanel/MarginContainer/VBoxContainer/TagSearch" to="UIController" method="OnTagSearchTextChanged"]
 [connection signal="pressed" from="Body/VBoxContainer/Browser/DetailsPanel/MarginContainer/VBoxContainer/AddTagButton" to="UIController" method="OnAddTagPressed"]
-[connection signal="pressed" from="Body/PanelContainer/MarginContainer/CreateButton" to="UIController" method="OnCreatePlaylistPressed"]
+[connection signal="pressed" from="Body/PanelContainer/MarginContainer/ButtonContainer/CreateButton" to="UIController" method="OnCreatePlaylistPressed"]
+[connection signal="pressed" from="Body/PanelContainer/MarginContainer/ButtonContainer/UpdateButton" to="UIController" method="OnUpdatePlaylistsPressed"]
 [connection signal="WallpaperLoaded" from="WELoader" to="UIController" method="OnWallpaperLoaded"]

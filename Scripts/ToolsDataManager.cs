@@ -65,6 +65,11 @@ public partial class ToolsDataManager : Node
     const string PlaylistFilterPrefix = "playlists/";
     const string PlaylistFilterSuffix = ".json";
 
+    public static string PlaylistFilterPath
+    {
+        get { return FullPath(PlaylistFilterPrefix); }
+    }
+
     public static ToolsDataManager Instance;
 
     // Fill in a dictionary of the default values we've written above. Sucks because there's no way to store the default value in an attribute.
@@ -292,6 +297,37 @@ public partial class ToolsDataManager : Node
         }
 
         return builder.ToString();
+    }
+
+    /// <summary>
+    /// Update the global user preferences object with the provided playlists
+    /// </summary>
+    /// <param name="playlists">Playlist dictionaries with "name" key</param>
+    public static void UpdatePrefs(Array<Dictionary> playlists)
+    {
+        Godot.Collections.Array prefsPlaylists = Globals.LoadFromUntrustworthyDict(Globals.Preferences, [Globals.UserName, "general", "playlists"]).AsGodotArray();
+        // TODO: might be worth optimising this
+        foreach (var playlist in playlists)
+        {
+            foreach (var existingPlaylist in prefsPlaylists)
+            {
+                if (String.Equals(existingPlaylist.AsGodotDictionary()["name"].AsString(), playlist["name"].AsString(), StringComparison.InvariantCulture))
+                {
+                    prefsPlaylists.Remove(existingPlaylist);
+                    GD.Print("Overwriting existing playlist...");
+                    break;
+                }
+            }
+            prefsPlaylists.Add(playlist);
+        }
+    }
+
+    public static void WritePreferences()
+    {
+        var json = Json.Stringify(Globals.Preferences, indent: "\t");
+        using var file = FileAccess.Open(WELoader.GetPrefsPath(), FileAccess.ModeFlags.Write);
+        file.StoreString(json);
+        GD.Print("Saved to wallpaper engine config");
     }
 
     public static void SavePlaylistFilter(Dictionary filter)
